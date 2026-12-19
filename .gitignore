@@ -1,0 +1,18 @@
+# macOS / 편집기
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 비밀값
+.env
+*.env
+
+# MongoDB 데이터·로그 (로컬에서 실행할 때 생기는 파일)
+mongo-rs/
+*.log
