@@ -13,12 +13,10 @@ flowchart LR
         F["Flask 웹 서버<br/>:5001"]
         P[("MongoDB Primary<br/>:27017")]
         A["MongoDB Arbiter<br/>:27018"]
-        E1["Elasticsearch<br/>:9200"]
     end
 
     subgraph PC2["PC2 · Windows (Follower) · 192.168.137.1"]
         S[("MongoDB Secondary<br/>:27017")]
-        E2["Elasticsearch<br/>:9200"]
     end
 
     F -->|"PyMongo<br/>replicaSet=rs0"| P
@@ -32,7 +30,6 @@ flowchart LR
 | OS | macOS | Windows 10/11 |
 | IP | 192.168.137.177 | 192.168.137.1 |
 | MongoDB | Primary (27017) + Arbiter (27018) | Secondary (27017) |
-| Elasticsearch | 9200 | 9200 |
 | 웹 서버 | Flask (5001) | - |
 
 ### Replica Set `rs0` 구성
@@ -101,7 +98,6 @@ erDiagram
 | 구분 | 사용 기술 |
 |------|-----------|
 | 분산 DB | MongoDB 8.x Replica Set (Primary · Secondary · Arbiter) |
-| 검색 엔진 | Elasticsearch 9.3.2 (PC1·PC2 같은 버전) |
 | 웹 서버 | Python, Flask |
 | DB 드라이버 | PyMongo |
 | 도구 | mongosh |
@@ -124,7 +120,7 @@ erDiagram
 
 ### 준비
 
-- PC1, PC2: MongoDB 8.x, mongosh, Elasticsearch 9.3.2
+- PC1, PC2: MongoDB 8.x, mongosh
 - PC1: Python 3
 
 ```bash
@@ -182,18 +178,6 @@ python3 meeting_app.py
 
 브라우저에서 `http://127.0.0.1:5001`로 접속합니다.
 
-### Elasticsearch 실행
-
-```bash
-# PC1
-./bin/elasticsearch
-
-# PC2
-.\bin\elasticsearch.bat
-```
-
-`curl http://localhost:9200`으로 실행 여부를 확인합니다.
-
 ## 시험 항목
 
 | 번호 | 항목 |
@@ -211,12 +195,10 @@ python3 meeting_app.py
 | E-001 | Failover 때 Secondary가 Primary로 올라가지 않음 | 멤버가 2개라 과반수 투표를 채우지 못함 | Arbiter(27018)를 추가해 3멤버로 구성 |
 | E-002 | PC2 mongosh에서 `db.users.find()` 실행 시 `not primary and secondaryOk=false` | MongoDB는 기본적으로 Secondary 읽기를 막음 | `rs.secondaryOk()` 실행 |
 | E-003 | PC1에서 PC2로 ping 실패, Replica Set 연결 오류 | PC2 Windows 방화벽이 ICMP와 27017 포트를 막음 | 방화벽 인바운드 규칙 허용 |
-| - | Elasticsearch 클러스터 연결 실패 | 두 PC의 버전이 달랐음 | 양쪽 모두 9.3.2로 맞춤 |
 
 ## 한계
 
 - Arbiter가 Primary와 같은 PC1에 있습니다. Primary 프로세스만 멈추면 Failover가 되지만, PC1 전체가 꺼지면 PC2 혼자서는 과반수를 채우지 못해 Primary가 되지 못합니다. Arbiter를 세 번째 장비에 두어야 장비 장애까지 견딜 수 있습니다.
-- Elasticsearch는 두 PC에 설치하고 실행까지 했지만, 웹 애플리케이션 코드와는 연결되어 있지 않습니다.
 - 예약을 등록할 때 같은 회의실의 시간이 겹치는지 검사하지 않고, 상태는 항상 `approved`로 저장됩니다.
 - 로그인과 권한 확인이 없습니다. 예약 목록에는 사용자·회의실 이름 없이 목적, 상태, 시간만 보입니다.
 - DB 주소가 코드에 직접 적혀 있고, Flask가 `debug=True`, `0.0.0.0`으로 실행됩니다. 내부망 실습용 설정이라 그대로 외부에 공개하면 안 됩니다.
